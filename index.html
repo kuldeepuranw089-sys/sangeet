@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>संगीत — अपना म्यूज़िक प्लेयर</title>
+<meta name="theme-color" content="#0b0b12">
+<meta name="description" content="कम डेटा, पूरा ऑफलाइन — अपने गाने सुनने का हल्का प्लेयर">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="संगीत">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">♪</span>
+      <div>
+        <h1>संगीत</h1>
+        <p class="tagline">कम डेटा · पूरा ऑफलाइन</p>
+      </div>
+    </div>
+    <button id="btnStorage" class="chip" type="button" aria-label="स्टोरेज की जानकारी">--</button>
+  </header>
+
+  <div class="searchwrap">
+    <input id="search" type="search" placeholder="गाना खोजें…" autocomplete="off" aria-label="गाना खोजें">
+  </div>
+
+  <p class="datanote">गाने 64 kbps में हैं — 4 मिनट का गाना ~1.5 MB. एक बार डालो, फिर बिना इंटरनेट चलाओ.</p>
+
+  <main id="main">
+
+    <!-- गाने -->
+    <section id="view-songs" class="view active" aria-label="गाने">
+      <div class="row-head">
+        <h2>गाने <span id="songCount" class="muted"></span></h2>
+        <button id="btnPlayAll" class="btn-mini" type="button">सब चलाएं</button>
+      </div>
+      <ul id="songList" class="songlist"></ul>
+      <div id="emptySongs" class="empty" hidden>
+        <p class="big">अभी कोई गाना नहीं है</p>
+        <p class="muted">नीचे “जोड़ें” टैब से अपने फ़ोन से गाने डालो — एक बार डालो, फिर बिना इंटरनेट सुनो।</p>
+        <button class="btn" type="button" data-goto="add">गाना जोड़ें</button>
+      </div>
+    </section>
+
+    <!-- प्लेलिस्ट -->
+    <section id="view-playlists" class="view" aria-label="प्लेलिस्ट">
+      <div class="row-head">
+        <h2>प्लेलिस्ट</h2>
+        <button id="btnNewPlaylist" class="btn-mini" type="button">+ नई</button>
+      </div>
+      <ul id="playlistList" class="playlistlist"></ul>
+      <div id="emptyPlaylists" class="empty" hidden>
+        <p class="big">अभी कोई प्लेलिस्ट नहीं</p>
+        <p class="muted">“+ नई” दबाकर पहली प्लेलिस्ट बनाओ — जैसे “रात के गाने”।</p>
+      </div>
+    </section>
+
+    <!-- प्लेलिस्ट अंदर -->
+    <section id="view-playlist" class="view" aria-label="प्लेलिस्ट के गाने">
+      <div class="row-head">
+        <button id="btnBackPl" class="btn-mini" type="button">← पीछे</button>
+        <h2 id="plTitle" class="ellipsis"></h2>
+        <button id="btnRenamePl" class="btn-mini" type="button">नाम</button>
+      </div>
+      <ul id="plSongs" class="songlist"></ul>
+      <div id="emptyPlSongs" class="empty" hidden>
+        <p class="muted">इस प्लेलिस्ट में कोई गाना नहीं। गाने वाले टैब में किसी गाने के साथ <b>⋯</b> दबाकर “प्लेलिस्ट में डालो” चुनो।</p>
+      </div>
+    </section>
+
+    <!-- जोड़ें -->
+    <section id="view-add" class="view" aria-label="गाना जोड़ें">
+      <h2>अपने गाने जोड़ो</h2>
+      <p class="muted">फ़ोन से कोई भी ऑडियो फ़ाइल चुनो (mp3, m4a, opus…). गाना इसी फ़ोन में सेव होता है — कहीं अपलोड नहीं होता, इसलिए डेटा खर्च नहीं होता।</p>
+      <label class="btn bigbtn" for="fileInput">फ़ाइल चुनें</label>
+      <input id="fileInput" type="file" accept="audio/*,.mp3,.m4a,.opus,.ogg,.wav,.aac" multiple hidden>
+      <div id="addProgress" class="addprogress" hidden></div>
+
+      <h3 class="sect">जगह की जानकारी</h3>
+      <div class="card">
+        <div class="kv"><span>ऐप का डेटा</span><b id="usageUsed">—</b></div>
+        <div class="kv"><span>फ़ोन में बची जगह</span><b id="usageLeft">—</b></div>
+        <div class="kv"><span>गानों की संख्या</span><b id="usageCount">—</b></div>
+      </div>
+      <p class="muted small">64 kbps पर 4 मिनट का गाना लगभग 1.5 MB का होता है — 100 गाने ≈ 150 MB.</p>
+      <p class="muted small">ऐप हमेशा ऑफलाइन चले, इसके लिए पहली बार खोलने के बाद एक बार इंटरनेट से खुलने दो; उसके बाद सब कुछ फ़ोन में सेव रहता है।</p>
+    </section>
+
+  </main>
+
+  <!-- प्लेयर -->
+  <div id="player" class="player">
+    <div class="ptop">
+      <div class="meta">
+        <p id="npTitle" class="np-title">कोई गाना नहीं चल रहा</p>
+        <p id="npArtist" class="np-artist muted">गाना चुनो</p>
+      </div>
+      <button id="btnQueue" class="btn-icon" type="button" aria-label="रीपीट और शफ़ल">
+        <span id="repeatBadge">↻</span>
+      </button>
+    </div>
+
+    <div class="seekrow">
+      <span id="curTime" class="time">0:00</span>
+      <input id="seek" class="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="गाने में आगे-पीछे">
+      <span id="durTime" class="time">0:00</span>
+    </div>
+
+    <div class="controls">
+      <button id="btnShuffle" class="btn-icon" type="button" aria-label="शफ़ल" aria-pressed="false">⤨</button>
+      <button id="btnPrev" class="btn-icon" type="button" aria-label="पिछला गाना">⏮</button>
+      <button id="btnPlay" class="btn-play" type="button" aria-label="चलाएं">▶</button>
+      <button id="btnNext" class="btn-icon" type="button" aria-label="अगला गाना">⏭</button>
+      <button id="btnRepeat" class="btn-icon" type="button" aria-label="रीपीट">↻</button>
+    </div>
+  </div>
+
+  <nav class="tabs" aria-label="टैब">
+    <button class="tab active" data-goto="songs" type="button"><span>♪</span>गाने</button>
+    <button class="tab" data-goto="playlists" type="button"><span>≡</span>प्लेलिस्ट</button>
+    <button class="tab" data-goto="add" type="button"><span>+</span>जोड़ें</button>
+  </nav>
+</div>
+
+<!-- गाने का मेन्यू -->
+<div id="sheet" class="sheet" hidden>
+  <div class="sheetbox" role="dialog" aria-modal="true" aria-label="गाने के विकल्प">
+    <p id="sheetTitle" class="sheet-title"></p>
+    <button id="sheetPlay" class="sheetbtn" type="button">चलाओ</button>
+    <button id="sheetAddTo" class="sheetbtn" type="button">प्लेलिस्ट में डालो</button>
+    <button id="sheetDelete" class="sheetbtn danger" type="button">हटाओ</button>
+    <button id="sheetClose" class="sheetbtn ghost" type="button">बंद करो</button>
+  </div>
+</div>
+
+<!-- प्लेलिस्ट चुनने की शीट -->
+<div id="pickSheet" class="sheet" hidden>
+  <div class="sheetbox" role="dialog" aria-modal="true" aria-label="प्लेलिस्ट चुनो">
+    <p class="sheet-title">किस प्लेलिस्ट में?</p>
+    <div id="pickList" class="picklist"></div>
+    <button id="pickClose" class="sheetbtn ghost" type="button">बंद करो</button>
+  </div>
+</div>
+
+<script src="./app.js"></script>
+</body>
+</html>
