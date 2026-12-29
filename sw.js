@@ -1,6 +1,6 @@
 /* संगीत — offline service worker */
-const SHELL = 'sangeet-shell-v1';
-const MEDIA = 'sangeet-media-v1';
+const SHELL = 'sangeet-shell-v2';
+const MEDIA = 'sangeet-media-v2';
 const SHELL_FILES = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest',
   './icon-192.png', './icon-512.png'];
 

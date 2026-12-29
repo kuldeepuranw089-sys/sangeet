@@ -87,6 +87,21 @@ function withTimeout(p, ms, fallback) {
   return Promise.race([p, new Promise((res) => setTimeout(() => res(fallback), ms))]);
 }
 
+function speakDuration(sec) {
+  const t = Math.round(sec || 0);
+  if (!t) return '';
+  const m = Math.floor(t / 60);
+  const r = t % 60;
+  return m + ' मिनट' + (r ? ' ' + r + ' सेकंड' : '');
+}
+
+function announce(msg) {
+  const el = document.getElementById('live');
+  if (!el) return;
+  el.textContent = '';
+  setTimeout(() => { el.textContent = msg; }, 60);
+}
+
 function titleFromFile(name) {
   const base = name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim();
   return base || 'बिना नाम का गाना';
@@ -137,6 +152,7 @@ async function loadAll() {
 /* ---------------- render ---------------- */
 function renderAll() {
   renderSongs();
+  renderRecent();
   renderPlaylists();
   renderPlayerButtons();
   renderUsage();
@@ -144,17 +160,32 @@ function renderAll() {
 
 function songRow(t, opts = {}) {
   const li = document.createElement('li');
-  li.className = 'song' + (state.queue[state.qi] === t.id ? ' playing' : '');
+  const playing = state.queue[state.qi] === t.id;
+  li.className = 'song' + (playing ? ' playing' : '');
   li.dataset.id = t.id;
+  li.tabIndex = 0;
+  li.setAttribute('role', 'button');
+  const bits = [t.title, t.artist, speakDuration(t.duration), playing ? 'अभी चल रहा है' : ''].filter(Boolean);
+  li.setAttribute('aria-label', bits.join(', '));
+  if (playing) li.setAttribute('aria-current', 'true');
   const sub = t.kind === 'user'
     ? (t.duration ? fmt(t.duration) + ' · ' + mb(t.size) : mb(t.size))
     : 'ऐप में पहले से';
   li.innerHTML =
-    '<div class="art">' + (state.queue[state.qi] === t.id ? '▶' : '♪') + '</div>' +
-    '<div class="info"><p class="t">' + esc(t.title) + '</p><p class="s">' + esc(t.artist) + ' · ' + esc(sub) + '</p></div>' +
-    '<button class="more" type="button" aria-label="विकल्प">⋯</button>';
-  li.querySelector('.info').addEventListener('click', () => playFrom(t.id, opts.contextIds));
-  li.querySelector('.art').addEventListener('click', () => playFrom(t.id, opts.contextIds));
+    '<div class="art" aria-hidden="true">' + (playing ? '▶' : '♪') + '</div>' +
+    '<div class="info" aria-hidden="true"><p class="t">' + esc(t.title) + '</p><p class="s">' + esc(t.artist) + ' · ' + esc(sub) + '</p></div>' +
+    '<button class="more" type="button" aria-label="विकल्प: ' + esc(t.title) + '">⋯</button>';
+  const go = () => playFrom(t.id, opts.contextIds);
+  li.addEventListener('click', (ev) => {
+    if (ev.target.closest('.more')) return;
+    go();
+  });
+  li.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar') {
+      ev.preventDefault();
+      go();
+    }
+  });
   li.querySelector('.more').addEventListener('click', (ev) => {
     ev.stopPropagation();
     openSheet(t.id, opts.contextIds || null);
@@ -176,16 +207,36 @@ function renderSongs() {
   $('#songList').hidden = none;
 }
 
+function renderRecent() {
+  const ul = $('#recentList');
+  if (!ul) return;
+  ul.innerHTML = '';
+  const recent = state.user.slice(0, 5);
+  recent.forEach((t) => ul.appendChild(songRow(t, { contextIds: state.user.map((x) => x.id) })));
+  ul.hidden = recent.length === 0;
+  const empty = $('#recentEmpty');
+  if (empty) empty.hidden = recent.length > 0;
+}
+
 function renderPlaylists() {
   const list = $('#playlistList');
   list.innerHTML = '';
   state.playlists.forEach((p) => {
     const li = document.createElement('li');
     li.className = 'playlist';
-    li.innerHTML = '<div class="art">≡</div><div class="pinfo"><p class="pname">' + esc(p.name) +
+    li.tabIndex = 0;
+    li.setAttribute('role', 'button');
+    li.setAttribute('aria-label', p.name + ', ' + p.trackIds.length + ' गाने');
+    li.innerHTML = '<div class="art" aria-hidden="true">≡</div><div class="pinfo" aria-hidden="true"><p class="pname">' + esc(p.name) +
       '</p><p class="pcount">' + p.trackIds.length + ' गाने</p></div>';
-    li.querySelector('.pinfo').addEventListener('click', () => openPlaylist(p.id));
-    li.querySelector('.art').addEventListener('click', () => openPlaylist(p.id));
+    const open = () => openPlaylist(p.id);
+    li.addEventListener('click', open);
+    li.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar') {
+        ev.preventDefault();
+        open();
+      }
+    });
     list.appendChild(li);
   });
   $('#emptyPlaylists').hidden = state.playlists.length > 0;
@@ -207,11 +258,23 @@ function renderPlaylistView() {
 }
 
 function renderPlayerButtons() {
-  $('#btnPlay').textContent = audio.paused ? '▶' : '❚❚';
-  $('#btnShuffle').setAttribute('aria-pressed', state.shuffle ? 'true' : 'false');
-  $('#btnRepeat').classList.toggle('on', state.repeat !== 'off');
-  $('#btnRepeat').textContent = state.repeat === 'one' ? '↻1' : '↻';
-  $('#repeatBadge').textContent = state.repeat === 'off' ? '↻' : state.repeat === 'one' ? '↻1' : '↻';
+  const btn = $('#btnPlay');
+  btn.textContent = audio.paused ? '▶' : '❚❚';
+  btn.setAttribute('aria-label', audio.paused ? 'चलाओ' : 'रोको');
+
+  const sh = $('#btnShuffle');
+  sh.setAttribute('aria-pressed', state.shuffle ? 'true' : 'false');
+  sh.setAttribute('aria-label', state.shuffle ? 'शफल चालू' : 'शफल बंद');
+
+  const rp = $('#btnRepeat');
+  const repeatLabel = state.repeat === 'off' ? 'बंद' : state.repeat === 'all' ? 'सब' : 'एक गाना';
+  rp.classList.toggle('on', state.repeat !== 'off');
+  rp.textContent = state.repeat === 'one' ? '↻1' : '↻';
+  rp.setAttribute('aria-label', 'दोहराओ: ' + repeatLabel);
+  rp.setAttribute('aria-pressed', state.repeat !== 'off' ? 'true' : 'false');
+
+  const badge = $('#repeatBadge');
+  if (badge) badge.textContent = state.repeat === 'one' ? '↻1' : '↻';
 }
 
 async function renderUsage() {
@@ -237,7 +300,13 @@ async function renderUsage() {
 function go(view) {
   state.view = view;
   $$('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + view));
-  $$('.tab').forEach((t) => t.classList.toggle('active', t.dataset.goto === (view === 'playlist' ? 'playlists' : view)));
+  const activeTab = view === 'playlist' ? 'playlists' : view;
+  $$('.tab').forEach((t) => {
+    const on = t.dataset.goto === activeTab;
+    t.classList.toggle('active', on);
+    if (on) t.setAttribute('aria-current', 'page');
+    else t.removeAttribute('aria-current');
+  });
   if (view === 'playlist') renderPlaylistView();
   if (view === 'add') renderUsage();
   window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
@@ -298,6 +367,7 @@ async function playCurrent() {
   renderSongs();
   if (state.view === 'playlist') renderPlaylistView();
   setMediaSession(t);
+  announce('चल रहा है: ' + t.title);
 }
 
 function setMediaSession(t) {
@@ -362,6 +432,8 @@ audio.addEventListener('timeupdate', () => {
     $('#durTime').textContent = fmt(d);
   }
   $('#curTime').textContent = fmt(audio.currentTime);
+  const seek = $('#seek');
+  seek.setAttribute('aria-valuetext', fmt(audio.currentTime) + ', कुल ' + fmt(audio.duration || 0));
 });
 
 audio.addEventListener('play', renderPlayerButtons);
@@ -407,6 +479,7 @@ async function addFiles(files) {
     done++;
   }
   prog.textContent = done + ' गाना जुड़ गया — अब ऑफलाइन सुन सकते हो।';
+  announce(done + ' गाना जुड़ गया');
   renderAll();
   setTimeout(() => { prog.hidden = true; }, 4000);
 }
@@ -436,11 +509,15 @@ function openSheet(id, contextIds) {
   $('#sheetDelete').hidden = t.kind === 'builtin';
   $('#sheetAddTo').hidden = state.playlists.length === 0;
   $('#sheet').hidden = false;
+  const first = $('#sheetPlay');
+  if (first) first.focus();
 }
 
 function closeSheet() {
   $('#sheet').hidden = true;
   state.sheetTrack = null;
+  const back = document.activeElement;
+  if (back && back.blur) back.blur();
 }
 
 function openPick() {
@@ -461,6 +538,7 @@ function openPick() {
       closePick();
       closeSheet();
       renderPlaylists();
+      announce('प्लेलिस्ट में डाल दिया: ' + p.name);
       if (state.view === 'playlist') renderPlaylistView();
     });
     box.appendChild(b);
@@ -480,6 +558,7 @@ async function newPlaylist() {
   await put('playlists', p);
   state.playlists.push(p);
   renderPlaylists();
+  announce('प्लेलिस्ट बन गई: ' + p.name);
 }
 
 async function renamePlaylist() {
@@ -519,6 +598,7 @@ function wire() {
     state.shuffle = !state.shuffle;
     setMeta('shuffle', state.shuffle);
     renderPlayerButtons();
+    announce(state.shuffle ? 'शफल चालू' : 'शफल बंद');
   });
 
   $('#btnRepeat').addEventListener('click', () => {
@@ -527,6 +607,7 @@ function wire() {
     renderPlayerButtons();
     const label = state.repeat === 'off' ? 'रीपीट बंद' : state.repeat === 'all' ? 'सब दोहराएं' : 'एक गाना दोहराएं';
     $('#npArtist').textContent = label;
+    announce(label);
   });
 
   $('#seek').addEventListener('input', (e) => {
@@ -575,6 +656,7 @@ function wire() {
     closeSheet();
     renderAll();
     if (state.view === 'playlist') renderPlaylistView();
+    announce('हटा दिया: ' + t.title);
   });
   $('#pickClose').addEventListener('click', closePick);
   $('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
@@ -589,6 +671,13 @@ function wire() {
       navigator.mediaSession.setActionHandler('seekto', (d) => { if (d.seekTime != null) audio.currentTime = d.seekTime; });
     } catch (e) { /* older browsers */ }
   }
+
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') {
+      if (!$('#pickSheet').hidden) closePick();
+      else if (!$('#sheet').hidden) closeSheet();
+    }
+  });
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden) renderUsage(); });
 }

@@ -17,6 +17,8 @@
 <body>
 <div class="app">
 
+  <div id="live" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
   <header class="topbar">
     <div class="brand">
       <span class="logo" aria-hidden="true">♪</span>
@@ -25,7 +27,7 @@
         <p class="tagline">कम डेटा · पूरा ऑफलाइन</p>
       </div>
     </div>
-    <button id="btnStorage" class="chip" type="button" aria-label="स्टोरेज की जानकारी">--</button>
+    <span id="btnStorage" class="chip" aria-hidden="true">--</span>
   </header>
 
   <div class="searchwrap">
@@ -82,7 +84,11 @@
       <p class="muted">फ़ोन से कोई भी ऑडियो फ़ाइल चुनो (mp3, m4a, opus…). गाना इसी फ़ोन में सेव होता है — कहीं अपलोड नहीं होता, इसलिए डेटा खर्च नहीं होता।</p>
       <label class="btn bigbtn" for="fileInput">फ़ाइल चुनें</label>
       <input id="fileInput" type="file" accept="audio/*,.mp3,.m4a,.opus,.ogg,.wav,.aac" multiple hidden>
-      <div id="addProgress" class="addprogress" hidden></div>
+      <div id="addProgress" class="addprogress" role="status" aria-live="polite" hidden></div>
+
+      <h3 class="sect">हाल में जोड़े गए</h3>
+      <ul id="recentList" class="songlist" aria-label="हाल में जोड़े गए गाने"></ul>
+      <p id="recentEmpty" class="muted small">अभी कुछ नहीं जोड़ा — ऊपर “फ़ाइल चुनें” दबाओ।</p>
 
       <h3 class="sect">जगह की जानकारी</h3>
       <div class="card">
@@ -97,7 +103,7 @@
   </main>
 
   <!-- प्लेयर -->
-  <div id="player" class="player">
+  <div id="player" class="player" role="region" aria-label="प्लेयर">
     <div class="ptop">
       <div class="meta">
         <p id="npTitle" class="np-title">कोई गाना नहीं चल रहा</p>
@@ -110,23 +116,23 @@
 
     <div class="seekrow">
       <span id="curTime" class="time">0:00</span>
-      <input id="seek" class="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="गाने में आगे-पीछे">
+      <input id="seek" class="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="गाने में आगे-पीछे" aria-valuetext="0:00, कुल 0:00">
       <span id="durTime" class="time">0:00</span>
     </div>
 
     <div class="controls">
       <button id="btnShuffle" class="btn-icon" type="button" aria-label="शफ़ल" aria-pressed="false">⤨</button>
       <button id="btnPrev" class="btn-icon" type="button" aria-label="पिछला गाना">⏮</button>
-      <button id="btnPlay" class="btn-play" type="button" aria-label="चलाएं">▶</button>
+      <button id="btnPlay" class="btn-play" type="button" aria-label="चलाओ">▶</button>
       <button id="btnNext" class="btn-icon" type="button" aria-label="अगला गाना">⏭</button>
       <button id="btnRepeat" class="btn-icon" type="button" aria-label="रीपीट">↻</button>
     </div>
   </div>
 
   <nav class="tabs" aria-label="टैब">
-    <button class="tab active" data-goto="songs" type="button"><span>♪</span>गाने</button>
-    <button class="tab" data-goto="playlists" type="button"><span>≡</span>प्लेलिस्ट</button>
-    <button class="tab" data-goto="add" type="button"><span>+</span>जोड़ें</button>
+    <button class="tab active" data-goto="songs" type="button" aria-label="गाने" aria-current="page"><span aria-hidden="true">♪</span>गाने</button>
+    <button class="tab" data-goto="playlists" type="button" aria-label="प्लेलिस्ट"><span aria-hidden="true">≡</span>प्लेलिस्ट</button>
+    <button class="tab" data-goto="add" type="button" aria-label="जोड़ें"><span aria-hidden="true">+</span>जोड़ें</button>
   </nav>
 </div>
 
